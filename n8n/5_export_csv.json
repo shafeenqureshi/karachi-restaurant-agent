@@ -45,7 +45,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const safe = v => typeof v === 'string' && /^[=+\\-@]/.test(v) ? \"'\" + v : v;\nreturn $input.all().map(({ json: r }) => ({ json: { order_id: r.order_id, name: safe(r.name), email: safe(r.email), address: safe(r.address), items: r.items, quantity: r.quantity, total: r.total, status: r.status, created_at: r.created_at } }));"
+        "jsCode": "const safe = v => typeof v === 'string' && /^[=+\\-@]/.test(v) ? \"'\" + v : v;\nreturn $input.all().map(({ json: r }) => ({ json: { order_id: r.order_id, name: safe(r.name), email: safe(r.email), address: safe(r.address), items: r.items, quantity: r.quantity, total: r.total, status: r.status, created_at: r.created_at, promo_code: r.promo_code ?? '', discount: r.discount ?? 0 } }));"
       }
     },
     {

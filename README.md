@@ -27,6 +27,7 @@ flowchart LR
 The model only handles the conversation. Prices, totals, table choice, dates and permissions are checked by code in the tools:
 
 - **Orders:** the total comes from the menu in code. An order is saved only if the customer confirms in a later message, and one quote can be saved only once.
+- **Promo code:** `Karachirestaurant123` gives 20% off the food total, on one order per email. The code is checked in the order tool, not by the AI, and the agent does not reveal it.
 - **Reservations:** picks the smallest free table for 90 minutes. If none is free, it returns up to three other times on that day.
 - **Complaints:** saved only if the Order ID exists.
 - **Privacy:** checking or cancelling needs the ID and the matching email. A wrong ID and a wrong email get the same answer.
@@ -39,7 +40,7 @@ The model only handles the conversation. Prices, totals, table choice, dates and
 | `knowledge_base.md` | Menu, hours, delivery, tables and policies |
 | `n8n/` | Five exported workflows, without credentials |
 | `rules/` | The code used inside the three tools |
-| `tests/test_rules.js` | 46 automatic checks of the rules |
+| `tests/test_rules.js` | 55 automatic checks of the rules |
 | `docs/test_cases.md` | Test table |
 | `data/` | Sample CSV files with made-up data |
 
@@ -48,7 +49,7 @@ The model only handles the conversation. Prices, totals, table choice, dates and
 ### 1. n8n (skip steps 1 to 3 if the workflows are already in your n8n)
 
 1. Create four data tables:
-   - `orders`: order_id, name, email, address, items, status, created_at (text); quantity, total (number)
+   - `orders`: order_id, name, email, address, items, status, created_at, promo_code (text); quantity, total, discount (number)
    - `reservations`: reservation_id, name, email, date, start_time, status (text); party_size, table_no (number)
    - `complaints`: complaint_id, order_id, description, status, created_at (text)
    - `order_drafts`: session_id, turn_id, payload, created_at (text); used (boolean)

@@ -8,6 +8,7 @@ const MENU = {
   K1:['Mint margarita',350], K2:['Sweet or salted lassi',300], K3:['Soft drink (345 ml)',150], K4:['Mineral water (500 ml)',80],
 };
 const AREAS = { CLIFTON:['Clifton',100,'30 to 40 minutes'], DHA:['DHA',150,'35 to 50 minutes'], SADDAR:['Saddar',200,'40 to 55 minutes'], PECHS:['PECHS',250,'45 to 60 minutes'] };
+const PROMO = { code: 'KARACHIRESTAURANT123', percent: 20 }; // 20% off the food, one order per email
 const input = $('Start').first().json;
 const orders = $('Get Orders').all().map(i => i.json).filter(r => r.order_id);
 const drafts = $('Get Drafts').all().map(i => i.json).filter(r => r.session_id);
@@ -28,6 +29,8 @@ const newId = () => {
   while (orders.some(o => o.order_id === id));
   return id;
 };
+// The code counts as used by any order that was not cancelled.
+const promoUsed = email => orders.some(o => o.email === email && o.promo_code === PROMO.code && o.status !== 'cancelled');
 const session = text(input.session_id);
 const turn = text(input.turn_id);
 
@@ -57,10 +60,14 @@ if (input.action === 'quote') {
   const lines = Object.entries(wanted).map(([c, q]) => ({ code: c, item: MENU[c][0], quantity: q, unit_price: MENU[c][1], line_total: q * MENU[c][1] }));
   const subtotal = lines.reduce((s, l) => s + l.line_total, 0);
   if (subtotal < 800) return reply(false, `The minimum order is Rs 800 before delivery. These items come to Rs ${subtotal}.`, { subtotal });
-  const total = subtotal + area[1];
+  const promo = text(input.promo_code).toUpperCase();
+  if (promo && promo !== PROMO.code) return reply(false, 'That promo code is not valid. Ask the customer to check it, or offer to continue without it.');
+  if (promo && promoUsed(email)) return reply(false, 'This email has already used the promo code. It works for one order only. Offer to continue without it.');
+  const discount = promo ? Math.round(subtotal * PROMO.percent / 100) : 0;
+  const total = subtotal - discount + area[1];
   const payload = { name, email, address: `${address}, ${area[0]}`, items: lines.map(l => `${l.quantity} x ${l.item} [${l.code}]`).join('; '),
-    quantity: lines.reduce((s, l) => s + l.quantity, 0), subtotal, delivery_fee: area[1], total, eta: area[2] };
-  return reply(true, 'NOT PLACED YET. Show the items, delivery fee, total, address and email, then ask the customer to confirm.',
+    quantity: lines.reduce((s, l) => s + l.quantity, 0), subtotal, promo_code: promo, discount, delivery_fee: area[1], total, eta: area[2] };
+  return reply(true, 'NOT PLACED YET. Show the items, any discount, delivery fee, total, address and email, then ask the customer to confirm.',
     { lines, ...payload, payment: 'cash on delivery' }, 'save_draft', { session_id: session, turn_id: turn, payload: JSON.stringify(payload), used: false, created_at: now.toISO() });
 }
 
@@ -73,9 +80,10 @@ if (input.action === 'confirm') {
   const closed = deliveryClosed();
   if (closed) return reply(false, closed);
   const p = JSON.parse(draft.payload);
+  if (p.promo_code && promoUsed(p.email)) return reply(false, 'The promo code was used on another order since this quote. Prepare the order again without it.');
   const order_id = newId();
   return reply(true, 'Order placed.', { saved_id: order_id, order_id, items: p.items, total: p.total, estimated_time: p.eta, payment: 'cash on delivery', cancel_note: 'Can be cancelled within 5 minutes.' },
-    'save_order', { draft_id: draft.id, order_id, name: p.name, email: p.email, address: p.address, items: p.items, quantity: p.quantity, total: p.total, status: 'confirmed', created_at: now.toISO() });
+    'save_order', { draft_id: draft.id, order_id, name: p.name, email: p.email, address: p.address, items: p.items, quantity: p.quantity, promo_code: p.promo_code || '', discount: p.discount || 0, total: p.total, status: 'confirmed', created_at: now.toISO() });
 }
 
 if (input.action === 'status' || input.action === 'cancel') {

@@ -51,6 +51,12 @@ S = starters, M = mains, B and R = barbecue and breads, D and K = desserts and d
 
 No delivery to other areas. Minimum order is Rs 800 before the delivery fee. Maximum quantity is 20 of any one item; larger orders must be arranged with the manager.
 
+## Promo codes
+- A valid promo code gives 20% off the food total of a delivery order. The delivery fee is not discounted.
+- Each customer (email) can use the code on one order only. If that order is cancelled, the code can be used again.
+- The Rs 800 minimum is checked before the discount.
+- There are no other discounts.
+
 ## Tables
 | Table numbers | Seats at each | Location |
 |---|---|---|
@@ -69,7 +75,7 @@ No delivery to other areas. Minimum order is Rs 800 before the delivery fee. Max
 - An order is placed only after the customer confirms the items, total and address.
 - Orders can be cancelled within 5 minutes of confirmation.
 - Complaints need a valid Order ID and should be made within 24 hours. A manager reviews them within 2 working days.
-- The agent records complaints but cannot promise or approve refunds, discounts or free items.
+- The agent records complaints but cannot promise or approve refunds, free items, or any discount other than a valid promo code.
 
 ## Common questions
 - Vegetarian food? S2, S3, M4 and M7, plus breads, desserts D1 to D3 and drinks. D3 contains egg.

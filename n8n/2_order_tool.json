@@ -49,6 +49,10 @@
             {
               "name": "order_id",
               "type": "string"
+            },
+            {
+              "name": "promo_code",
+              "type": "string"
             }
           ]
         }
@@ -122,7 +126,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Order rules. Prices, limits and hours come from knowledge_base.md.\nconst MENU = {\n  S1:['Chicken corn soup',450], S2:['Vegetable spring rolls (6)',550], S3:['Dahi baray',400], S4:['Fish fingers (8)',950],\n  M1:['Chicken karahi (half)',1400], M2:['Mutton karahi (half)',2600], M3:['Chicken biryani (single)',550], M4:['Daal makhani (vegetarian)',700],\n  M5:['Grilled chicken with vegetables',1250], M6:['Beef burger with fries',900], M7:['Vegetable Alfredo pasta',1100],\n  B1:['Chicken tikka (quarter)',500], B2:['Seekh kebab, beef (4)',900], B3:['Malai boti (8 pieces)',950], R1:['Tandoori roti',40], R2:['Garlic naan',180],\n  D1:['Gulab jamun (4)',350], D2:['Kheer',300], D3:['Chocolate brownie',500],\n  K1:['Mint margarita',350], K2:['Sweet or salted lassi',300], K3:['Soft drink (345 ml)',150], K4:['Mineral water (500 ml)',80],\n};\nconst AREAS = { CLIFTON:['Clifton',100,'30 to 40 minutes'], DHA:['DHA',150,'35 to 50 minutes'], SADDAR:['Saddar',200,'40 to 55 minutes'], PECHS:['PECHS',250,'45 to 60 minutes'] };\nconst input = $('Start').first().json;\nconst orders = $('Get Orders').all().map(i => i.json).filter(r => r.order_id);\nconst drafts = $('Get Drafts').all().map(i => i.json).filter(r => r.session_id);\nconst now = DateTime.now().setZone('Asia/Karachi');\nconst text = v => String(v ?? '').trim();\nconst reply = (ok, message, extra = {}, op = 'none', row = {}) => [{ json: { op, row, result: { ok, message, ...extra } } }];\nconst validEmail = e => /^[^\\s@,;<>]+@[^\\s@,;<>]+\\.[^\\s@,;<>]{2,}$/.test(e) && e.length <= 254;\nconst deliveryClosed = () => {\n  const mins = now.hour * 60 + now.minute;\n  const open = now.weekday === 5 ? 14 * 60 : 12 * 60;\n  return (mins < open || mins > 22 * 60 + 15)\n    ? `Delivery orders are closed now. Today's order hours are ${now.weekday === 5 ? '14:00' : '12:00'} to 22:15.` : null;\n};\nconst newId = () => {\n  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';\n  let id;\n  do { id = `ORD-${now.toFormat('yyyyLLdd')}-` + Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join(''); }\n  while (orders.some(o => o.order_id === id));\n  return id;\n};\nconst session = text(input.session_id);\nconst turn = text(input.turn_id);\n\nif (input.action === 'quote') {\n  const closed = deliveryClosed();\n  if (closed) return reply(false, closed);\n  const name = text(input.name), email = text(input.email).toLowerCase(), address = text(input.address);\n  if (!session || !turn) return reply(false, 'The chat session is missing.');\n  if (name.length < 2 || name.length > 80) return reply(false, 'Ask for the customer name.');\n  if (!validEmail(email)) return reply(false, 'That email address is not valid. Ask for a correct one.');\n  if (address.length < 8 || address.length > 300) return reply(false, 'Ask for the full delivery address (house, street).');\n  const area = AREAS[text(input.area).toUpperCase()];\n  if (!area) return reply(false, 'We deliver only to Clifton, DHA, Saddar and PECHS.');\n  // items look like \"M3:2, K3:1\" (menu code : quantity)\n  const wanted = {};\n  const parts = text(input.items).split(',').map(p => p.trim()).filter(Boolean);\n  if (!parts.length) return reply(false, 'Ask which menu items and quantities the customer wants.');\n  for (const part of parts) {\n    const m = part.match(/^([A-Za-z]\\d)\\s*:\\s*(\\S+)$/);\n    if (!m) return reply(false, `Could not read \"${part}\". Use menu code:quantity, for example M3:2.`);\n    const code = m[1].toUpperCase();\n    if (!Object.hasOwn(MENU, code)) return reply(false, `${code} is not on the menu.`);\n    if (!/^\\d+$/.test(m[2]) || Number(m[2]) < 1) return reply(false, `The quantity for ${MENU[code][0]} must be a whole number of 1 or more.`);\n    wanted[code] = (wanted[code] || 0) + Number(m[2]);\n  }\n  for (const c of Object.keys(wanted)) if (wanted[c] > 20) return reply(false, `The maximum is 20 of any one item (${MENU[c][0]}). Larger orders must be arranged with the manager.`);\n  const lines = Object.entries(wanted).map(([c, q]) => ({ code: c, item: MENU[c][0], quantity: q, unit_price: MENU[c][1], line_total: q * MENU[c][1] }));\n  const subtotal = lines.reduce((s, l) => s + l.line_total, 0);\n  if (subtotal < 800) return reply(false, `The minimum order is Rs 800 before delivery. These items come to Rs ${subtotal}.`, { subtotal });\n  const total = subtotal + area[1];\n  const payload = { name, email, address: `${address}, ${area[0]}`, items: lines.map(l => `${l.quantity} x ${l.item} [${l.code}]`).join('; '),\n    quantity: lines.reduce((s, l) => s + l.quantity, 0), subtotal, delivery_fee: area[1], total, eta: area[2] };\n  return reply(true, 'NOT PLACED YET. Show the items, delivery fee, total, address and email, then ask the customer to confirm.',\n    { lines, ...payload, payment: 'cash on delivery' }, 'save_draft', { session_id: session, turn_id: turn, payload: JSON.stringify(payload), used: false, created_at: now.toISO() });\n}\n\nif (input.action === 'confirm') {\n  const draft = drafts.filter(d => d.session_id === session).sort((a, b) => b.id - a.id)[0];\n  if (!draft || draft.used) return reply(false, 'There is no order waiting for confirmation in this chat. Prepare the order first.');\n  // The customer must confirm in a later message, never in the same turn as the quote.\n  if (!turn || draft.turn_id === turn) return reply(false, 'The customer has not confirmed yet. Show the total and wait for their next message.');\n  if (now.diff(DateTime.fromISO(draft.created_at), 'minutes').minutes > 30) return reply(false, 'That quote is more than 30 minutes old. Prepare the order again.');\n  const closed = deliveryClosed();\n  if (closed) return reply(false, closed);\n  const p = JSON.parse(draft.payload);\n  const order_id = newId();\n  return reply(true, 'Order placed.', { saved_id: order_id, order_id, items: p.items, total: p.total, estimated_time: p.eta, payment: 'cash on delivery', cancel_note: 'Can be cancelled within 5 minutes.' },\n    'save_order', { draft_id: draft.id, order_id, name: p.name, email: p.email, address: p.address, items: p.items, quantity: p.quantity, total: p.total, status: 'confirmed', created_at: now.toISO() });\n}\n\nif (input.action === 'status' || input.action === 'cancel') {\n  const id = text(input.order_id).toUpperCase(), email = text(input.email).toLowerCase();\n  const o = orders.find(r => r.order_id === id && r.email === email);\n  // Same answer for a wrong ID and a wrong email, so nothing leaks about other customers.\n  if (!o) return reply(false, 'No order matches that Order ID and email together.');\n  if (input.action === 'status') return reply(true, 'Order found.', { order_id: o.order_id, status: o.status, items: o.items, total: o.total });\n  if (o.status === 'cancelled') return reply(false, 'That order is already cancelled.');\n  if (now.diff(DateTime.fromISO(o.created_at), 'minutes').minutes > 5) return reply(false, 'Orders can be cancelled only within 5 minutes of confirmation. Suggest contacting the manager.');\n  return reply(true, 'Order cancelled.', { order_id: o.order_id, status: 'cancelled' }, 'cancel_order', { order_id: o.order_id });\n}\nreturn reply(false, 'Unknown action.');\n"
+        "jsCode": "// Order rules. Prices, limits and hours come from knowledge_base.md.\nconst MENU = {\n  S1:['Chicken corn soup',450], S2:['Vegetable spring rolls (6)',550], S3:['Dahi baray',400], S4:['Fish fingers (8)',950],\n  M1:['Chicken karahi (half)',1400], M2:['Mutton karahi (half)',2600], M3:['Chicken biryani (single)',550], M4:['Daal makhani (vegetarian)',700],\n  M5:['Grilled chicken with vegetables',1250], M6:['Beef burger with fries',900], M7:['Vegetable Alfredo pasta',1100],\n  B1:['Chicken tikka (quarter)',500], B2:['Seekh kebab, beef (4)',900], B3:['Malai boti (8 pieces)',950], R1:['Tandoori roti',40], R2:['Garlic naan',180],\n  D1:['Gulab jamun (4)',350], D2:['Kheer',300], D3:['Chocolate brownie',500],\n  K1:['Mint margarita',350], K2:['Sweet or salted lassi',300], K3:['Soft drink (345 ml)',150], K4:['Mineral water (500 ml)',80],\n};\nconst AREAS = { CLIFTON:['Clifton',100,'30 to 40 minutes'], DHA:['DHA',150,'35 to 50 minutes'], SADDAR:['Saddar',200,'40 to 55 minutes'], PECHS:['PECHS',250,'45 to 60 minutes'] };\nconst PROMO = { code: 'KARACHIRESTAURANT123', percent: 20 }; // 20% off the food, one order per email\nconst input = $('Start').first().json;\nconst orders = $('Get Orders').all().map(i => i.json).filter(r => r.order_id);\nconst drafts = $('Get Drafts').all().map(i => i.json).filter(r => r.session_id);\nconst now = DateTime.now().setZone('Asia/Karachi');\nconst text = v => String(v ?? '').trim();\nconst reply = (ok, message, extra = {}, op = 'none', row = {}) => [{ json: { op, row, result: { ok, message, ...extra } } }];\nconst validEmail = e => /^[^\\s@,;<>]+@[^\\s@,;<>]+\\.[^\\s@,;<>]{2,}$/.test(e) && e.length <= 254;\nconst deliveryClosed = () => {\n  const mins = now.hour * 60 + now.minute;\n  const open = now.weekday === 5 ? 14 * 60 : 12 * 60;\n  return (mins < open || mins > 22 * 60 + 15)\n    ? `Delivery orders are closed now. Today's order hours are ${now.weekday === 5 ? '14:00' : '12:00'} to 22:15.` : null;\n};\nconst newId = () => {\n  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';\n  let id;\n  do { id = `ORD-${now.toFormat('yyyyLLdd')}-` + Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join(''); }\n  while (orders.some(o => o.order_id === id));\n  return id;\n};\n// The code counts as used by any order that was not cancelled.\nconst promoUsed = email => orders.some(o => o.email === email && o.promo_code === PROMO.code && o.status !== 'cancelled');\nconst session = text(input.session_id);\nconst turn = text(input.turn_id);\n\nif (input.action === 'quote') {\n  const closed = deliveryClosed();\n  if (closed) return reply(false, closed);\n  const name = text(input.name), email = text(input.email).toLowerCase(), address = text(input.address);\n  if (!session || !turn) return reply(false, 'The chat session is missing.');\n  if (name.length < 2 || name.length > 80) return reply(false, 'Ask for the customer name.');\n  if (!validEmail(email)) return reply(false, 'That email address is not valid. Ask for a correct one.');\n  if (address.length < 8 || address.length > 300) return reply(false, 'Ask for the full delivery address (house, street).');\n  const area = AREAS[text(input.area).toUpperCase()];\n  if (!area) return reply(false, 'We deliver only to Clifton, DHA, Saddar and PECHS.');\n  // items look like \"M3:2, K3:1\" (menu code : quantity)\n  const wanted = {};\n  const parts = text(input.items).split(',').map(p => p.trim()).filter(Boolean);\n  if (!parts.length) return reply(false, 'Ask which menu items and quantities the customer wants.');\n  for (const part of parts) {\n    const m = part.match(/^([A-Za-z]\\d)\\s*:\\s*(\\S+)$/);\n    if (!m) return reply(false, `Could not read \"${part}\". Use menu code:quantity, for example M3:2.`);\n    const code = m[1].toUpperCase();\n    if (!Object.hasOwn(MENU, code)) return reply(false, `${code} is not on the menu.`);\n    if (!/^\\d+$/.test(m[2]) || Number(m[2]) < 1) return reply(false, `The quantity for ${MENU[code][0]} must be a whole number of 1 or more.`);\n    wanted[code] = (wanted[code] || 0) + Number(m[2]);\n  }\n  for (const c of Object.keys(wanted)) if (wanted[c] > 20) return reply(false, `The maximum is 20 of any one item (${MENU[c][0]}). Larger orders must be arranged with the manager.`);\n  const lines = Object.entries(wanted).map(([c, q]) => ({ code: c, item: MENU[c][0], quantity: q, unit_price: MENU[c][1], line_total: q * MENU[c][1] }));\n  const subtotal = lines.reduce((s, l) => s + l.line_total, 0);\n  if (subtotal < 800) return reply(false, `The minimum order is Rs 800 before delivery. These items come to Rs ${subtotal}.`, { subtotal });\n  const promo = text(input.promo_code).toUpperCase();\n  if (promo && promo !== PROMO.code) return reply(false, 'That promo code is not valid. Ask the customer to check it, or offer to continue without it.');\n  if (promo && promoUsed(email)) return reply(false, 'This email has already used the promo code. It works for one order only. Offer to continue without it.');\n  const discount = promo ? Math.round(subtotal * PROMO.percent / 100) : 0;\n  const total = subtotal - discount + area[1];\n  const payload = { name, email, address: `${address}, ${area[0]}`, items: lines.map(l => `${l.quantity} x ${l.item} [${l.code}]`).join('; '),\n    quantity: lines.reduce((s, l) => s + l.quantity, 0), subtotal, promo_code: promo, discount, delivery_fee: area[1], total, eta: area[2] };\n  return reply(true, 'NOT PLACED YET. Show the items, any discount, delivery fee, total, address and email, then ask the customer to confirm.',\n    { lines, ...payload, payment: 'cash on delivery' }, 'save_draft', { session_id: session, turn_id: turn, payload: JSON.stringify(payload), used: false, created_at: now.toISO() });\n}\n\nif (input.action === 'confirm') {\n  const draft = drafts.filter(d => d.session_id === session).sort((a, b) => b.id - a.id)[0];\n  if (!draft || draft.used) return reply(false, 'There is no order waiting for confirmation in this chat. Prepare the order first.');\n  // The customer must confirm in a later message, never in the same turn as the quote.\n  if (!turn || draft.turn_id === turn) return reply(false, 'The customer has not confirmed yet. Show the total and wait for their next message.');\n  if (now.diff(DateTime.fromISO(draft.created_at), 'minutes').minutes > 30) return reply(false, 'That quote is more than 30 minutes old. Prepare the order again.');\n  const closed = deliveryClosed();\n  if (closed) return reply(false, closed);\n  const p = JSON.parse(draft.payload);\n  if (p.promo_code && promoUsed(p.email)) return reply(false, 'The promo code was used on another order since this quote. Prepare the order again without it.');\n  const order_id = newId();\n  return reply(true, 'Order placed.', { saved_id: order_id, order_id, items: p.items, total: p.total, estimated_time: p.eta, payment: 'cash on delivery', cancel_note: 'Can be cancelled within 5 minutes.' },\n    'save_order', { draft_id: draft.id, order_id, name: p.name, email: p.email, address: p.address, items: p.items, quantity: p.quantity, promo_code: p.promo_code || '', discount: p.discount || 0, total: p.total, status: 'confirmed', created_at: now.toISO() });\n}\n\nif (input.action === 'status' || input.action === 'cancel') {\n  const id = text(input.order_id).toUpperCase(), email = text(input.email).toLowerCase();\n  const o = orders.find(r => r.order_id === id && r.email === email);\n  // Same answer for a wrong ID and a wrong email, so nothing leaks about other customers.\n  if (!o) return reply(false, 'No order matches that Order ID and email together.');\n  if (input.action === 'status') return reply(true, 'Order found.', { order_id: o.order_id, status: o.status, items: o.items, total: o.total });\n  if (o.status === 'cancelled') return reply(false, 'That order is already cancelled.');\n  if (now.diff(DateTime.fromISO(o.created_at), 'minutes').minutes > 5) return reply(false, 'Orders can be cancelled only within 5 minutes of confirmation. Suggest contacting the manager.');\n  return reply(true, 'Order cancelled.', { order_id: o.order_id, status: 'cancelled' }, 'cancel_order', { order_id: o.order_id });\n}\nreturn reply(false, 'Unknown action.');\n"
       }
     },
     {
@@ -323,100 +327,120 @@
         },
         "columns": {
           "mappingMode": "defineBelow",
-          "value": {
-            "order_id": "={{ $json.row.order_id }}",
-            "name": "={{ $json.row.name }}",
-            "email": "={{ $json.row.email }}",
-            "address": "={{ $json.row.address }}",
-            "items": "={{ $json.row.items }}",
-            "quantity": "={{ $json.row.quantity }}",
-            "total": "={{ $json.row.total }}",
-            "status": "={{ $json.row.status }}",
-            "created_at": "={{ $json.row.created_at }}"
-          },
           "schema": [
             {
-              "id": "order_id",
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
               "displayName": "order_id",
+              "id": "order_id",
               "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
+              "type": "string"
             },
             {
-              "id": "name",
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
               "displayName": "name",
+              "id": "name",
               "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
+              "type": "string"
             },
             {
-              "id": "email",
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
               "displayName": "email",
+              "id": "email",
               "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
+              "type": "string"
             },
             {
-              "id": "address",
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
               "displayName": "address",
+              "id": "address",
               "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
+              "type": "string"
             },
             {
-              "id": "items",
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
               "displayName": "items",
+              "id": "items",
               "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
+              "type": "string"
             },
             {
-              "id": "quantity",
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
               "displayName": "quantity",
+              "id": "quantity",
               "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "number",
-              "canBeUsedToMatch": true
+              "type": "number"
             },
             {
-              "id": "total",
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
               "displayName": "total",
+              "id": "total",
               "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "number",
-              "canBeUsedToMatch": true
+              "type": "number"
             },
             {
-              "id": "status",
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
               "displayName": "status",
+              "id": "status",
               "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
+              "type": "string"
             },
             {
-              "id": "created_at",
-              "displayName": "created_at",
-              "required": false,
+              "canBeUsedToMatch": true,
               "defaultMatch": false,
               "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
+              "displayName": "created_at",
+              "id": "created_at",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "promo_code",
+              "id": "promo_code",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "discount",
+              "id": "discount",
+              "required": false,
+              "type": "number"
             }
-          ]
+          ],
+          "value": {
+            "address": "={{ $json.row.address }}",
+            "created_at": "={{ $json.row.created_at }}",
+            "discount": "={{ $json.row.discount }}",
+            "email": "={{ $json.row.email }}",
+            "items": "={{ $json.row.items }}",
+            "name": "={{ $json.row.name }}",
+            "order_id": "={{ $json.row.order_id }}",
+            "promo_code": "={{ $json.row.promo_code }}",
+            "quantity": "={{ $json.row.quantity }}",
+            "status": "={{ $json.row.status }}",
+            "total": "={{ $json.row.total }}"
+          }
         }
       }
     },

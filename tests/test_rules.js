@@ -23,6 +23,17 @@ t('confirm in next turn saves', () => { assert.equal(saved.op, 'save_order'); as
 t('no double confirm', () => assert.equal(O({ action: 'confirm', turn_id: 't3' }, [], [{ ...d, used: true }]).op, 'none'));
 const o = saved.row;
 t('status needs matching email', () => { assert(O({ action: 'status', order_id: o.order_id }, [o]).result.ok); assert(!O({ action: 'status', order_id: o.order_id, email: 'x@y.com' }, [o]).result.ok); });
+const pc = { promo_code: ' karachirestaurant123 ' };
+t('promo: 20% off food, not delivery', () => { const r = O(pc); assert.equal(r.result.discount, 252); assert.equal(r.result.total, 1158); assert.equal(r.row.payload.includes('KARACHIRESTAURANT123'), true); });
+t('promo: wrong code refused', () => { const r = O({ promo_code: 'KARACHI50' }); assert.equal(r.op, 'none'); assert.match(r.result.message, /not valid/); });
+t('promo: no code means no discount', () => assert.equal(O({}).result.discount, 0));
+const pd = { id: 5, ...O(pc).row }, ps = O({ action: 'confirm', turn_id: 't2' }, [], [pd]);
+t('promo: saved with the order', () => { assert.equal(ps.row.promo_code, 'KARACHIRESTAURANT123'); assert.equal(ps.row.discount, 252); assert.equal(ps.row.total, 1158); });
+t('promo: second order with same email refused', () => assert.equal(O(pc, [ps.row]).op, 'none'));
+t('promo: another customer can use it', () => assert(O({ ...pc, email: 'new@example.com' }, [ps.row]).result.ok));
+t('promo: free again after cancelling', () => assert(O(pc, [{ ...ps.row, status: 'cancelled' }]).result.ok));
+t('promo: two open quotes cannot both be used', () => assert.equal(O({ action: 'confirm', turn_id: 't9' }, [ps.row], [pd]).op, 'none'));
+t('promo: minimum is checked before discount', () => assert(O({ ...pc, items: 'R1:20' }).result.ok));
 at('2026-12-26T19:04'); t('cancel at 4 min', () => assert.equal(O({ action: 'cancel', order_id: o.order_id }, [o]).op, 'cancel_order'));
 at('2026-12-26T19:06'); t('no cancel at 6 min', () => assert.equal(O({ action: 'cancel', order_id: o.order_id }, [o]).op, 'none'));
 at('2026-12-26T22:15'); t('order at 22:15 allowed', () => assert(O({}).result.ok));
