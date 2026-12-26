@@ -1,6 +1,7 @@
 """Karachi Restaurant chat page. Sends each message to the n8n agent and shows the reply."""
 import html
 import os
+import re
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -18,7 +19,7 @@ WELCOME = (
 )
 ACTIONS = {
     "See the menu": "Please show me the menu with prices.",
-    "Order food": "I want to order food for home delivery.",
+    "Order food": None,  # opens the order form
     "Book a table": "I want to book a table.",
     "Make a complaint": "I want to make a complaint about an order.",
 }
@@ -56,6 +57,73 @@ def ask_agent(message: str) -> dict:
         return {"reply": "Sorry, the assistant is not available right now. Please try again in a minute.", "ids": []}
 
 
+def load_menu() -> tuple[dict, dict]:
+    """Dishes, deals and delivery areas, read from knowledge_base.md so prices live in one place."""
+    text = Path(__file__).with_name("knowledge_base.md").read_text(encoding="utf-8")
+    price = lambda p: int(p.replace(",", ""))
+    menu = {c: (n, price(p)) for c, n, p in re.findall(r"^\| ([SMBRDK]\d) \| (.+?) \| ([\d,]+) \|", text, re.M)}
+    menu |= {c: (n, price(p)) for c, n, p in re.findall(r"^\| (P\d) \| (.+?) \| .+? \| ([\d,]+) \|", text, re.M)}
+    areas = {a: (int(f), t) for a, f, t in re.findall(r"^\| (\w+) \| (\d+) \| (\d+ to \d+ minutes) \|", text, re.M)}
+    return menu, areas
+
+
+MENU, AREAS = load_menu()
+
+
+def pk_now() -> datetime:
+    """Pakistan time (UTC+5, no daylight saving)."""
+    return datetime.now(timezone(timedelta(hours=5)))
+
+
+def delivery_open() -> bool:
+    now = pk_now()
+    return (14 if now.weekday() == 4 else 12) * 60 <= now.hour * 60 + now.minute <= 22 * 60 + 15
+
+
+@st.dialog("Your order", width="large")
+def order_form(first_item: str | None = None) -> None:
+    """Collect the order in boxes, then send it to the agent as one clear message."""
+    if not delivery_open():
+        st.warning("Delivery orders are closed now. Order from 12:00 pm to 10:15 pm, or from 2:00 pm on Friday.")
+        return
+    codes = st.multiselect(
+        "Food", list(MENU), default=[first_item] if first_item else [], max_selections=10,
+        format_func=lambda c: f"{MENU[c][0]}, Rs {MENU[c][1]:,}", placeholder="Choose your food", select_all=False)
+    amounts = {c: st.number_input(f"How many: {MENU[c][0]}", 1, 20, 1, key=f"qty_{c}") for c in codes}
+    food = sum(MENU[c][1] * q for c, q in amounts.items())
+    if codes:
+        st.markdown(f"**Food total: Rs {food:,}**")
+    with st.form("order_details", border=False):
+        name = st.text_input("Name", max_chars=60, placeholder="Ali Khan", autocomplete="name")
+        email = st.text_input("Email", max_chars=100, placeholder="ali@example.com", autocomplete="email")
+        area = st.selectbox("Delivery area", list(AREAS), index=None, placeholder="Choose your area",
+                            format_func=lambda a: f"{a}, Rs {AREAS[a][0]} delivery, {AREAS[a][1]}")
+        address = st.text_input("Address", max_chars=200, placeholder="House 12, Street 5", autocomplete="street-address")
+        coupon = st.text_input("Coupon code (optional)", max_chars=30)
+        note = st.empty()
+        sent = st.form_submit_button("See my total", type="primary", width="stretch")
+    if not sent:
+        return
+    name, email, address, coupon = (" ".join(v.split()) for v in (name, email, address, coupon))
+    problems = [text for bad, text in (
+        (not codes, "Choose your food."),
+        (codes and food < 800, f"The minimum order is Rs 800. Your food comes to Rs {food}."),
+        (len(name) < 2, "Enter your name."),
+        (not re.fullmatch(r"[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}", email), "Enter a full email, like ali@example.com."),
+        (not area, "Choose your delivery area."),
+        (len(address) < 8, "Enter your house and street."),
+    ) if bad]
+    if problems:
+        note.error("  \n".join(problems))
+        return
+    lines = [f"Items: {', '.join(f'{q} x {MENU[c][0]} [{c}]' for c, q in amounts.items())}",
+             f"Name: {name}", f"Email: {email}", f"Address: {address}", f"Area: {area}"]
+    if coupon:
+        lines.append(f"Promo code: {coupon}")
+    st.session_state.pending = "I want to order for home delivery.\n\n- " + "\n- ".join(lines)
+    st.rerun()
+
+
 def id_label(value: str) -> str:
     return f"{LABELS.get(value[:3], 'Reference')} ID"
 
@@ -70,8 +138,7 @@ def show(msg: dict, n: int) -> None:
 
 
 def hours_line() -> str:
-    """Opening hours from knowledge_base.md, in Pakistan time (UTC+5, no daylight saving)."""
-    now = datetime.now(timezone(timedelta(hours=5)))
+    now = pk_now()
     opens = 14 if now.weekday() == 4 else 12
     mins = now.hour * 60 + now.minute
     if mins < opens * 60:
@@ -118,12 +185,24 @@ with tools.container():
         with st.container(key="actions"):
             for label, text in ACTIONS.items():
                 if st.button(label):
-                    prompt = text
+                    if text:
+                        prompt = text
+                    else:
+                        order_form()
         with st.container(key="deals"):
             st.html('<h2 class="deals-title">Deals for 2 to 5 people</h2>')
             for people, price, includes in DEALS:
                 if st.button(f"**{people} people, Rs {price}**  \n{includes}", key=f"deal_{people}", width="stretch"):
-                    prompt = f"I want to order the deal for {people} people."
+                    order_form(f"P{people}")
+    else:
+        last = messages[-1]["content"].lower()
+        with st.container(key="next"):
+            # The agent has shown a total and asked for a yes. The server still checks everything.
+            if not messages[-1]["ids"] and "total" in last and "confirm" in last:
+                if st.button("Yes, confirm my order", type="primary", width="stretch"):
+                    prompt = "Yes, confirm my order."
+            if st.button("Open the order form", icon=":material/edit_note:", width="stretch"):
+                order_form()
     with st.container(key="coupon"), st.expander("Have a coupon code?", icon=":material/sell:"):
         with st.form("coupon_form", clear_on_submit=True, border=False):
             code = st.text_input("Coupon code", max_chars=30, placeholder="Enter your code")
@@ -134,6 +213,7 @@ with tools.container():
                     st.warning("Enter your code first.")
             st.caption("For delivery orders, one order per customer. Not valid on deals.")
 
+prompt = st.session_state.pop("pending", None) or prompt
 if prompt:
     tools.empty()
     messages.append({"role": "user", "content": prompt})

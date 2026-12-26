@@ -28,6 +28,7 @@ The model only handles the conversation. Prices, totals, table choice, dates and
 
 - **Orders:** the total comes from the menu in code. An order is saved only if the customer confirms in a later message, and one quote can be saved only once.
 - **Promo code:** `Karachirestaurant123` gives 20% off the food total, on one order per email. It does not apply to deals. Customers can type it in the chat or use the coupon box. The code is checked in the order tool, not by the AI, and the agent does not reveal it.
+- **Order form:** the page has boxes for food, amounts, name, email, area, address and coupon. It checks them, then sends one message to the agent. The order tool checks everything again.
 - **Deals:** fixed-price deals for 2, 3, 4 and 5 people (P2 to P5), cheaper than buying the items separately.
 - **Reservations:** picks the smallest free table for 90 minutes. If none is free, it returns up to three other times on that day.
 - **Complaints:** saved only if the Order ID exists.

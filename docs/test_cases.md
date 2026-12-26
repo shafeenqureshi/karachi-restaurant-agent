@@ -27,3 +27,5 @@
 | 20 | Deal | I want the deal for 4 people. Sara, sara@example.com, House 21, Street 3, PECHS. Then: yes | Total Rs 3,950 with delivery, then an Order ID | Pass (rules) | Pass: ORD-20261226-RWXE9Y |
 | 21 | Promo code on a deal | Deal for 2 people with the promo code | Refused: deals are already reduced | Pass (rules) | Pass |
 | 22 | Coupon before the order | Use the coupon box, then order 2 beef burgers to Clifton | Rs 360 off, total Rs 1,540 | Pass (rules) | Pass |
+| 23 | Order form | Fill in the form: 2 chicken biryani and the deal for 2, DHA, promo code. Then tap "Yes, confirm my order" | Rs 220 off the biryani only, total Rs 2,630, then an Order ID | Pass (rules) | Pass: ORD-20261226-4EU98T |
+| 24 | Empty form | Tap "See my total" with empty boxes | Says what is missing, nothing sent | Not a tool case | Pass |
