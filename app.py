@@ -100,22 +100,31 @@ for i, m in enumerate(messages):
     show(m, i)
 
 prompt = st.chat_input("Type your message", max_chars=1000)
-buttons = st.empty()
-if len(messages) == 1 and not prompt:
-    with buttons.container(key="actions"):
-        for label, text in ACTIONS.items():
-            if st.button(label):
-                prompt = text
-    if prompt:
-        buttons.empty()
+tools = st.empty()
+with tools.container():
+    if len(messages) == 1:
+        with st.container(key="actions"):
+            for label, text in ACTIONS.items():
+                if st.button(label):
+                    prompt = text
+    with st.container(key="coupon"), st.expander("Have a coupon code?", icon=":material/sell:"):
+        with st.form("coupon_form", clear_on_submit=True, border=False):
+            code = st.text_input("Coupon code", max_chars=30, placeholder="Enter your code")
+            if st.form_submit_button("Use code"):
+                if code.strip():
+                    prompt = f"My coupon code is {code.strip()}"
+                else:
+                    st.warning("Enter your code first.")
+            st.caption("For delivery orders. One order per customer.")
 
 if prompt:
+    tools.empty()
     messages.append({"role": "user", "content": prompt})
     show(messages[-1], len(messages) - 1)
     with st.spinner("Checking with the kitchen..."):
         answer = ask_agent(prompt)
     messages.append({"role": "assistant", "content": answer["reply"], "ids": answer["ids"]})
-    show(messages[-1], len(messages) - 1)
+    st.rerun()
 
 with st.sidebar:
     st.header("Your IDs")

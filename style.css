@@ -24,6 +24,14 @@
 .st-key-actions button:hover, .st-key-actions button:active { background: #0A5557; color: #fff; border-color: #0A5557; }
 .stApp button:focus-visible { outline: 3px solid #F6B01A; outline-offset: 2px; }
 
+/* Coupon box: dashed like a cut-out voucher */
+.st-key-coupon details { background: #FFF3D1; border: 2px dashed #C2185B; border-radius: 6px; }
+.st-key-coupon summary p { font-weight: 700; font-size: 1rem; }
+.st-key-coupon summary, .st-key-coupon summary:hover { color: #8E1243; }
+.st-key-coupon input { text-transform: none; background: #fff; }
+.st-key-coupon button[data-testid="stBaseButton-secondaryFormSubmit"] { background: #C2185B; border-color: #C2185B; color: #fff; width: 100%; }
+.st-key-coupon button[data-testid="stBaseButton-secondaryFormSubmit"]:hover { background: #8E1243; border-color: #8E1243; color: #fff; }
+
 /* Messages */
 [data-testid="stChatMessage"] { padding: .85rem 1rem; border-radius: 4px 16px 16px 16px; background: #fff; gap: .7rem; }
 [data-testid="stChatMessage"] p, [data-testid="stChatMessage"] li { font-size: 1.02rem; line-height: 1.6; unicode-bidi: plaintext; }
