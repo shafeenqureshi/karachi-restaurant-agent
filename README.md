@@ -4,6 +4,8 @@ A chat agent for a fictional restaurant in Karachi. It answers questions from a 
 
 **Built with:** n8n (agent and tools), Streamlit (chat page), Google Gemini (model). All customer data is made up.
 
+**Live demo:** [Open the chat app](https://karachi-restaurant-agent-97m7gfd3hhfwi39wnvtavz.streamlit.app/)
+
 ## Architecture
 
 ```mermaid
@@ -65,6 +67,10 @@ streamlit run app.py
 ```
 
 Put the webhook address and the same secret key in `.env` before running. Never upload `.env`.
+
+### Deploy online (optional)
+
+On Streamlit Community Cloud, choose this repository, branch `main` and file `app.py`. Add the two settings from `.env.example` in the app's **Secrets**, with each value in double quotes. Never put the real password in this repository.
 
 ### 3. CSV files
 
