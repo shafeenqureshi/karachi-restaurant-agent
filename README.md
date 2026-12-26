@@ -35,7 +35,7 @@ The model only handles the conversation. Prices, totals, table choice, dates and
 
 | Path | What it is |
 |---|---|
-| `app.py` | Chat page |
+| `app.py`, `style.css` | Chat page and its design |
 | `knowledge_base.md` | Menu, hours, delivery, tables and policies |
 | `n8n/` | Five exported workflows, without credentials |
 | `rules/` | The code used inside the three tools |

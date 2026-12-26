@@ -1,6 +1,9 @@
 """Karachi Restaurant chat page. Sends each message to the n8n agent and shows the reply."""
+import html
 import os
 import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import requests
 import streamlit as st
@@ -13,6 +16,13 @@ WELCOME = (
     "Assalam-o-Alaikum! Welcome to Karachi Restaurant. I can answer questions about our menu, "
     "take a delivery order, book a table or record a complaint. How can I help?"
 )
+ACTIONS = {
+    "See the menu": "Please show me the menu with prices.",
+    "Order food": "I want to order food for home delivery.",
+    "Book a table": "I want to book a table.",
+    "Make a complaint": "I want to make a complaint about an order.",
+}
+AVATARS = {"assistant": ":material/restaurant:", "user": ":material/person:"}
 LABELS = {"ORD": "Order", "RES": "Reservation", "CMP": "Complaint"}
 
 
@@ -43,47 +53,80 @@ def id_label(value: str) -> str:
     return f"{LABELS.get(value[:3], 'Reference')} ID"
 
 
-def show(msg: dict) -> None:
-    with st.chat_message(msg["role"]):
-        st.markdown(msg["content"].replace("$", "\\$"))
-        for value in msg.get("ids", []):
-            st.success(f"{id_label(value)}: **{value}**")
+def show(msg: dict, n: int) -> None:
+    with st.container(key=f"{msg['role']}_{n}"):
+        with st.chat_message(msg["role"], avatar=AVATARS[msg["role"]]):
+            st.markdown(msg["content"].replace("$", "\\$"))
+            for value in msg.get("ids", []):
+                st.html(f'<div class="slip"><span>{id_label(value)}, please keep it</span>'
+                        f"<strong>{html.escape(value)}</strong></div>")
+
+
+def hours_line() -> str:
+    """Opening hours from knowledge_base.md, in Pakistan time (UTC+5, no daylight saving)."""
+    now = datetime.now(timezone(timedelta(hours=5)))
+    opens = 14 if now.weekday() == 4 else 12
+    mins = now.hour * 60 + now.minute
+    if mins < opens * 60:
+        return f'<b class="shut">Closed now.</b> We open at {opens - 12 or 12}:00 pm today.'
+    if mins <= 22 * 60 + 15:
+        return "<b>Open now.</b> Delivery orders until 10:15 pm."
+    if mins < 23 * 60:
+        return "<b>Open now</b> until 11:00 pm. Delivery orders have ended for today."
+    return '<b class="shut">Closed now.</b> You can still book a table for another day.'
+
+
+def header() -> None:
+    st.html(f"""<div class="board"><div class="petals"></div><div class="board-in">
+        <h1 class="en">Karachi<br>Restaurant</h1>
+        <div class="ur" lang="ur" dir="rtl">کراچی<br>ریسٹورنٹ</div></div></div>
+        <p class="hours">{hours_line()}</p>""")
 
 
 st.set_page_config(page_title="Karachi Restaurant", page_icon="🍽️")
+st.html(f"<style>{Path(__file__).with_name('style.css').read_text(encoding='utf-8')}</style>")
 if "session_id" not in st.session_state:
     st.session_state.session_id = str(uuid.uuid4())
     st.session_state.messages = [{"role": "assistant", "content": WELCOME, "ids": []}]
+messages = st.session_state.messages
 
-st.title("Karachi Restaurant")
-st.caption("Clifton, Karachi. Orders, table bookings and help. This is a student project.")
+header()
 
 if not WEBHOOK_URL or not CHAT_KEY:
-    st.error("Setup needed: copy .env.example to .env and fill in N8N_WEBHOOK_URL and N8N_CHAT_KEY.")
+    st.error("Setup needed: add N8N_WEBHOOK_URL and N8N_CHAT_KEY to the .env file, or to Secrets on Streamlit Cloud.")
     st.stop()
 
-for m in st.session_state.messages:
-    show(m)
+for i, m in enumerate(messages):
+    show(m, i)
 
-if prompt := st.chat_input("Type your message", max_chars=1000):
-    user = {"role": "user", "content": prompt}
-    st.session_state.messages.append(user)
-    show(user)
-    with st.spinner("Please wait..."):
+prompt = st.chat_input("Type your message", max_chars=1000)
+buttons = st.empty()
+if len(messages) == 1 and not prompt:
+    with buttons.container(key="actions"):
+        for label, text in ACTIONS.items():
+            if st.button(label):
+                prompt = text
+    if prompt:
+        buttons.empty()
+
+if prompt:
+    messages.append({"role": "user", "content": prompt})
+    show(messages[-1], len(messages) - 1)
+    with st.spinner("Checking with the kitchen..."):
         answer = ask_agent(prompt)
-    bot = {"role": "assistant", "content": answer["reply"], "ids": answer["ids"]}
-    st.session_state.messages.append(bot)
-    show(bot)
+    messages.append({"role": "assistant", "content": answer["reply"], "ids": answer["ids"]})
+    show(messages[-1], len(messages) - 1)
 
 with st.sidebar:
-    st.header("Your references")
-    ids = [i for m in st.session_state.messages for i in m.get("ids", [])]
+    st.header("Your IDs")
+    ids = [i for m in messages for i in m.get("ids", [])]
     if ids:
         for value in dict.fromkeys(ids):
             st.caption(id_label(value))
             st.code(value, language=None)
     else:
-        st.write("Your Order or Reservation ID will appear here.")
+        st.write("Your order or reservation ID will appear here.")
     if st.button("Start a new chat"):
         st.session_state.clear()
         st.rerun()
+    st.caption("Karachi Restaurant is a student project. Please use made-up names and emails.")

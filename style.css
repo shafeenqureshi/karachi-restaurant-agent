@@ -1,0 +1,38 @@
+@import url('https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;500;700&display=swap');
+
+/* Peacock #0A5557, rani pink #C2185B, marigold #F6B01A, leaf #2E8B57, ink #12302F, mist #EEF6F4 */
+.stApp, .stApp p, .stApp li, .stApp button, .stApp textarea { font-family: 'Vazirmatn', 'Segoe UI', sans-serif; }
+.stApp [data-testid="stIconMaterial"] { font-family: 'Material Symbols Rounded'; }
+[data-testid="stHeader"] { background: #EEF6F4; }
+.block-container, [data-testid="stMainBlockContainer"] { max-width: 46rem; padding-top: 4.5rem; }
+
+/* The painted board: the one loud thing on the page */
+.board { background: #0A5557; color: #fff; border-radius: 6px; overflow: hidden; }
+/* A row of painted petals, like the borders on Pakistani trucks */
+.petals { height: 26px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='26'%3E%3Cpath d='M0 26Q10 0 20 26Z' fill='%23C2185B'/%3E%3Cpath d='M5 26Q10 10 15 26Z' fill='%23F6B01A'/%3E%3Cpath d='M20 26Q30 0 40 26Z' fill='%232E8B57'/%3E%3Ccircle cx='30' cy='19' r='3.5' fill='%23fff'/%3E%3Ccircle cx='20' cy='6' r='2.5' fill='%23F6B01A'/%3E%3C/svg%3E") repeat-x center bottom; border-bottom: 3px solid #F6B01A; }
+.board-in { padding: 1.1rem 1.25rem 1rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.board .en { font-family: 'Lalezar', 'Arial Black', sans-serif; font-size: clamp(2.3rem, 10.5vw, 3.3rem); line-height: 1; margin: 0; color: #F6B01A; text-shadow: 2px 2px 0 #C2185B; }
+.board .ur { font-family: 'Lalezar', 'Vazirmatn', sans-serif; font-size: clamp(1.4rem, 6vw, 2.2rem); line-height: 1.2; color: #fff; text-align: right; }
+.hours { margin: .7rem 0 .2rem; font-size: 1rem; color: #12302F; }
+.hours b { color: #1F6B42; } .hours b.shut { color: #A3134B; }
+
+/* Quick actions */
+.st-key-actions { display: grid !important; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.st-key-actions > div, .st-key-actions button { width: 100% !important; }
+.st-key-actions button { min-height: 3.2rem; background: #fff; border: 2px solid #0A5557; border-radius: 6px; color: #0A5557; }
+.st-key-actions button p { font-weight: 700; font-size: 1rem; }
+.st-key-actions button:hover, .st-key-actions button:active { background: #0A5557; color: #fff; border-color: #0A5557; }
+.stApp button:focus-visible { outline: 3px solid #F6B01A; outline-offset: 2px; }
+
+/* Messages */
+[data-testid="stChatMessage"] { padding: .85rem 1rem; border-radius: 4px 16px 16px 16px; background: #fff; gap: .7rem; }
+[data-testid="stChatMessage"] p, [data-testid="stChatMessage"] li { font-size: 1.02rem; line-height: 1.6; unicode-bidi: plaintext; }
+[class*="st-key-user_"] [data-testid="stChatMessage"] { background: #0A5557; border-radius: 16px 4px 16px 16px; width: 86%; margin-left: 14%; }
+[class*="st-key-user_"] [data-testid="stChatMessage"] p { color: #fff; }
+
+/* Saved ID, drawn like a torn order slip */
+.slip { margin-top: .6rem; padding: .7rem .9rem; background: #FFF3D1; border-left: 6px solid #C2185B; border-radius: 0 6px 6px 0; }
+.slip span { display: block; font-size: .92rem; color: #5A4510; }
+.slip strong { font-size: 1.15rem; color: #12302F; overflow-wrap: anywhere; user-select: all; }
+
+[data-testid="stBottom"] > div, [data-testid="stBottomBlockContainer"] { background: #EEF6F4; }
