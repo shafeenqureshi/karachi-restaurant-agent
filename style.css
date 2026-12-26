@@ -43,6 +43,15 @@
 [role="dialog"] label p { font-weight: 700; }
 [role="dialog"] input { font-size: 16px; }
 
+/* Going back */
+.st-key-back_top button, .st-key-form_back button { background: transparent; border: 0; padding: .3rem .2rem; min-height: 2.75rem; color: #0A5557; }
+.st-key-back_top button p, .st-key-form_back button p { font-weight: 700; font-size: 1rem; text-decoration: underline; }
+.st-key-form_back { margin: -1.2rem 0 -.6rem; }
+[role="dialog"] [data-testid="stForm"] [data-testid="stVerticalBlock"] { gap: .7rem; }
+.st-key-return_chat button { min-height: 3rem; background: #1F6B42; border: 0; border-radius: 6px; color: #fff; }
+.st-key-return_chat button p { font-weight: 700; font-size: 1rem; }
+.st-key-return_chat button:hover { background: #174F31; color: #fff; }
+
 /* Coupon box: dashed like a cut-out voucher */
 .st-key-coupon details { background: #FFF3D1; border: 2px dashed #C2185B; border-radius: 6px; }
 .st-key-coupon summary p { font-weight: 700; font-size: 1rem; }

@@ -60,6 +60,7 @@ S = starters, M = mains, B and R = barbecue and breads, D and K = desserts and d
 | DHA | 150 | 35 to 50 minutes |
 | Saddar | 200 | 40 to 55 minutes |
 | PECHS | 250 | 45 to 60 minutes |
+| Nazimabad | 300 | 50 to 65 minutes |
 
 No delivery to other areas. Minimum order is Rs 800 before the delivery fee. Maximum quantity is 20 of any one item; larger orders must be arranged with the manager.
 

@@ -10,7 +10,7 @@ const MENU = {
   P4:['Deal for 4 (1 chicken karahi, 1 seekh kebab, 2 chicken biryani, 8 roti, 4 soft drinks)',3700],
   P5:['Deal for 5 (1 mutton karahi, 1 malai boti, 3 chicken biryani, 10 roti, 5 soft drinks)',5400],
 };
-const AREAS = { CLIFTON:['Clifton',100,'30 to 40 minutes'], DHA:['DHA',150,'35 to 50 minutes'], SADDAR:['Saddar',200,'40 to 55 minutes'], PECHS:['PECHS',250,'45 to 60 minutes'] };
+const AREAS = { CLIFTON:['Clifton',100,'30 to 40 minutes'], DHA:['DHA',150,'35 to 50 minutes'], SADDAR:['Saddar',200,'40 to 55 minutes'], PECHS:['PECHS',250,'45 to 60 minutes'], NAZIMABAD:['Nazimabad',300,'50 to 65 minutes'] };
 const PROMO = { code: 'KARACHIRESTAURANT123', percent: 20 }; // 20% off the food except deals, one order per email
 const input = $('Start').first().json;
 const orders = $('Get Orders').all().map(i => i.json).filter(r => r.order_id);
@@ -46,7 +46,7 @@ if (input.action === 'quote') {
   if (!validEmail(email)) return reply(false, 'That email address is not valid. Ask for a correct one.');
   if (address.length < 8 || address.length > 300) return reply(false, 'Ask for the full delivery address (house, street).');
   const area = AREAS[text(input.area).toUpperCase()];
-  if (!area) return reply(false, 'We deliver only to Clifton, DHA, Saddar and PECHS.');
+  if (!area) return reply(false, 'We deliver only to Clifton, DHA, Saddar, PECHS and Nazimabad.');
   // items look like "M3:2, K3:1" (menu code : quantity)
   const wanted = {};
   const parts = text(input.items).split(',').map(p => p.trim()).filter(Boolean);

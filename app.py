@@ -83,6 +83,8 @@ def delivery_open() -> bool:
 @st.dialog("Your order", width="large")
 def order_form(first_item: str | None = None) -> None:
     """Collect the order in boxes, then send it to the agent as one clear message."""
+    if st.button("Go back", icon=":material/arrow_back:", key="form_back"):
+        st.rerun()  # closes the form
     if not delivery_open():
         st.warning("Delivery orders are closed now. Order from 12:00 pm to 10:15 pm, or from 2:00 pm on Friday.")
         return
@@ -170,16 +172,27 @@ if not WEBHOOK_URL or not CHAT_KEY:
     st.error("Setup needed: add N8N_WEBHOOK_URL and N8N_CHAT_KEY to the .env file, or to Secrets on Streamlit Cloud.")
     st.stop()
 
-for i, m in enumerate(messages):
-    show(m, i)
+# The start page shows the buttons and deals. Going back to it keeps the chat.
+starting = st.session_state.get("home", True)
+chatted = len(messages) > 1
+if starting:
+    show(messages[0], 0)
+else:
+    if st.button("Back to start page", icon=":material/arrow_back:", key="back_top"):
+        st.session_state.home = True
+        st.rerun()
+    for i, m in enumerate(messages):
+        show(m, i)
 
 # On the start screen the message box sits in the page, so the page opens at the top.
 # Once the chat starts, it stays fixed at the bottom of the screen.
-starting = len(messages) == 1
 prompt = None if starting else st.chat_input("Type your message", max_chars=1000, key="chat")
 tools = st.empty()
 with tools.container():
     if starting:
+        if chatted and st.button("Return to my chat", icon=":material/chat:", key="return_chat", width="stretch"):
+            st.session_state.home = False
+            st.rerun()
         with st.container(key="first"):
             prompt = st.chat_input("Type your message", max_chars=1000, key="first_message")
         with st.container(key="actions"):
@@ -203,6 +216,9 @@ with tools.container():
                     prompt = "Yes, confirm my order."
             if st.button("Open the order form", icon=":material/edit_note:", width="stretch"):
                 order_form()
+            if st.button("Back to start page", icon=":material/arrow_back:", key="back_bottom", width="stretch"):
+                st.session_state.home = True
+                st.rerun()
     with st.container(key="coupon"), st.expander("Have a coupon code?", icon=":material/sell:"):
         with st.form("coupon_form", clear_on_submit=True, border=False):
             code = st.text_input("Coupon code", max_chars=30, placeholder="Enter your code")
@@ -216,6 +232,7 @@ with tools.container():
 prompt = st.session_state.pop("pending", None) or prompt
 if prompt:
     tools.empty()
+    st.session_state.home = False
     messages.append({"role": "user", "content": prompt})
     show(messages[-1], len(messages) - 1)
     with st.spinner("Checking with the kitchen..."):

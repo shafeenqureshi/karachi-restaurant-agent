@@ -42,7 +42,7 @@ The model only handles the conversation. Prices, totals, table choice, dates and
 | `knowledge_base.md` | Menu, hours, delivery, tables and policies |
 | `n8n/` | Five exported workflows, without credentials |
 | `rules/` | The code used inside the three tools |
-| `tests/test_rules.js` | 61 automatic checks of the rules |
+| `tests/test_rules.js` | 62 automatic checks of the rules |
 | `docs/test_cases.md` | Test table |
 | `data/` | Sample CSV files with made-up data |
 

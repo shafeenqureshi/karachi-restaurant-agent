@@ -29,3 +29,5 @@
 | 22 | Coupon before the order | Use the coupon box, then order 2 beef burgers to Clifton | Rs 360 off, total Rs 1,540 | Pass (rules) | Pass |
 | 23 | Order form | Fill in the form: 2 chicken biryani and the deal for 2, DHA, promo code. Then tap "Yes, confirm my order" | Rs 220 off the biryani only, total Rs 2,630, then an Order ID | Pass (rules) | Pass: ORD-20261226-4EU98T |
 | 24 | Empty form | Tap "See my total" with empty boxes | Says what is missing, nothing sent | Not a tool case | Pass |
+| 25 | New area | Deal for 3 people to Nazimabad. Then: yes | Rs 300 delivery, total Rs 2,900, then an Order ID | Pass (rules) | Pass: ORD-20261226-BG88EU |
+| 26 | Going back | Open the order form and tap "Go back"; during a chat tap "Back to start page", then "Return to my chat" | Nothing is sent and the chat is kept | Not a tool case | Pass |

@@ -20,6 +20,7 @@ t('cannot confirm in same turn', () => assert.equal(O({ action: 'confirm' }, [],
 t('cannot confirm another chat draft', () => assert.equal(O({ action: 'confirm', session_id: 's2', turn_id: 't2' }, [], [d]).op, 'none'));
 const saved = O({ action: 'confirm', turn_id: 't2' }, [], [d]);
 t('confirm in next turn saves', () => { assert.equal(saved.op, 'save_order'); assert.match(saved.row.order_id, /^ORD-20261226-\w{6}$/); });
+t('Nazimabad delivery is Rs 300', () => assert.equal(O({ area: 'nazimabad' }).result.total, 1560));
 t('no double confirm', () => assert.equal(O({ action: 'confirm', turn_id: 't3' }, [], [{ ...d, used: true }]).op, 'none'));
 const o = saved.row;
 t('status needs matching email', () => { assert(O({ action: 'status', order_id: o.order_id }, [o]).result.ok); assert(!O({ action: 'status', order_id: o.order_id, email: 'x@y.com' }, [o]).result.ok); });
