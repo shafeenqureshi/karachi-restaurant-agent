@@ -41,6 +41,18 @@ All prices are in Pakistani rupees (Rs) and include tax. Times are Pakistan Stan
 
 S = starters, M = mains, B and R = barbecue and breads, D and K = desserts and drinks.
 
+## Deals for delivery orders
+| Code | Deal | Includes | Price (Rs) | You save (Rs) | Allergens listed |
+|---|---|---|---|---|---|
+| P2 | Deal for 2 people | 1 chicken karahi (half), 4 tandoori roti, 2 soft drinks | 1,600 | 260 | Dairy, gluten |
+| P3 | Deal for 3 people | 3 chicken biryani, 1 seekh kebab (4), 3 soft drinks | 2,600 | 400 | Dairy |
+| P4 | Deal for 4 people | 1 chicken karahi (half), 1 seekh kebab (4), 2 chicken biryani, 8 tandoori roti, 4 soft drinks | 3,700 | 620 | Dairy, gluten |
+| P5 | Deal for 5 people | 1 mutton karahi (half), 1 malai boti (8 pieces), 3 chicken biryani, 10 tandoori roti, 5 soft drinks | 5,400 | 950 | Dairy, gluten |
+
+- Order a deal by its code, for example P4:1 for one deal for 4 people.
+- Items inside a deal cannot be changed. Extra items can be added at menu price.
+- When a customer wants food for 2, 3, 4 or 5 people, suggest the matching deal.
+
 ## Delivery
 | Area | Delivery fee (Rs) | Estimated time |
 |---|---|---|
@@ -52,10 +64,11 @@ S = starters, M = mains, B and R = barbecue and breads, D and K = desserts and d
 No delivery to other areas. Minimum order is Rs 800 before the delivery fee. Maximum quantity is 20 of any one item; larger orders must be arranged with the manager.
 
 ## Promo codes
-- A valid promo code gives 20% off the food total of a delivery order. The delivery fee is not discounted.
+- A valid promo code (also called a coupon) gives 20% off the food total of a delivery order. The delivery fee is not discounted.
+- The code does not apply to deals, because they are already reduced. It still applies to other items in the same order.
 - Each customer (email) can use the code on one order only. If that order is cancelled, the code can be used again.
 - The Rs 800 minimum is checked before the discount.
-- There are no other discounts.
+- Apart from the deals above, there are no other discounts.
 
 ## Tables
 | Table numbers | Seats at each | Location |
@@ -75,10 +88,10 @@ No delivery to other areas. Minimum order is Rs 800 before the delivery fee. Max
 - An order is placed only after the customer confirms the items, total and address.
 - Orders can be cancelled within 5 minutes of confirmation.
 - Complaints need a valid Order ID and should be made within 24 hours. A manager reviews them within 2 working days.
-- The agent records complaints but cannot promise or approve refunds, free items, or any discount other than a valid promo code.
+- The agent records complaints but cannot promise or approve refunds, free items, or any discount other than a valid promo code or a listed deal.
 
 ## Common questions
-- Vegetarian food? S2, S3, M4 and M7, plus breads, desserts D1 to D3 and drinks. D3 contains egg.
+- Vegetarian food? S2, S3, M4 and M7, plus breads, desserts D1 to D3 and drinks. D3 contains egg. All the deals contain meat.
 - Allergies? The kitchen handles nuts, gluten, dairy, egg, fish and soy, so no dish can be guaranteed allergen-free.
 - Parking? Free parking for dine-in guests.
 - Anything not covered here? Say you do not know and suggest asking the manager.

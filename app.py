@@ -22,6 +22,13 @@ ACTIONS = {
     "Book a table": "I want to book a table.",
     "Make a complaint": "I want to make a complaint about an order.",
 }
+# Shown as buttons. Prices must match the deals in knowledge_base.md and the order rules.
+DEALS = [
+    (2, "1,600", "1 chicken karahi, 4 roti, 2 soft drinks"),
+    (3, "2,600", "3 chicken biryani, 1 seekh kebab, 3 soft drinks"),
+    (4, "3,700", "1 chicken karahi, 1 seekh kebab, 2 chicken biryani, 8 roti, 4 soft drinks"),
+    (5, "5,400", "1 mutton karahi, 1 malai boti, 3 chicken biryani, 10 roti, 5 soft drinks"),
+]
 AVATARS = {"assistant": ":material/restaurant:", "user": ":material/person:"}
 LABELS = {"ORD": "Order", "RES": "Reservation", "CMP": "Complaint"}
 
@@ -99,14 +106,24 @@ if not WEBHOOK_URL or not CHAT_KEY:
 for i, m in enumerate(messages):
     show(m, i)
 
-prompt = st.chat_input("Type your message", max_chars=1000)
+# On the start screen the message box sits in the page, so the page opens at the top.
+# Once the chat starts, it stays fixed at the bottom of the screen.
+starting = len(messages) == 1
+prompt = None if starting else st.chat_input("Type your message", max_chars=1000, key="chat")
 tools = st.empty()
 with tools.container():
-    if len(messages) == 1:
+    if starting:
+        with st.container(key="first"):
+            prompt = st.chat_input("Type your message", max_chars=1000, key="first_message")
         with st.container(key="actions"):
             for label, text in ACTIONS.items():
                 if st.button(label):
                     prompt = text
+        with st.container(key="deals"):
+            st.html('<h2 class="deals-title">Deals for 2 to 5 people</h2>')
+            for people, price, includes in DEALS:
+                if st.button(f"**{people} people, Rs {price}**  \n{includes}", key=f"deal_{people}", width="stretch"):
+                    prompt = f"I want to order the deal for {people} people."
     with st.container(key="coupon"), st.expander("Have a coupon code?", icon=":material/sell:"):
         with st.form("coupon_form", clear_on_submit=True, border=False):
             code = st.text_input("Coupon code", max_chars=30, placeholder="Enter your code")
@@ -115,7 +132,7 @@ with tools.container():
                     prompt = f"My coupon code is {code.strip()}"
                 else:
                     st.warning("Enter your code first.")
-            st.caption("For delivery orders. One order per customer.")
+            st.caption("For delivery orders, one order per customer. Not valid on deals.")
 
 if prompt:
     tools.empty()

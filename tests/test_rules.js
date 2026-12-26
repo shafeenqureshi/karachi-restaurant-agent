@@ -34,6 +34,12 @@ t('promo: another customer can use it', () => assert(O({ ...pc, email: 'new@exam
 t('promo: free again after cancelling', () => assert(O(pc, [{ ...ps.row, status: 'cancelled' }]).result.ok));
 t('promo: two open quotes cannot both be used', () => assert.equal(O({ action: 'confirm', turn_id: 't9' }, [ps.row], [pd]).op, 'none'));
 t('promo: minimum is checked before discount', () => assert(O({ ...pc, items: 'R1:20' }).result.ok));
+for (const [code, price, sep] of [['P2', 1600, 1860], ['P3', 2600, 3000], ['P4', 3700, 4320], ['P5', 5400, 6350]])
+  t(`deal ${code} costs Rs ${price}, less than its items`, () => {
+    const parts = { P2: 'M1:1,R1:4,K3:2', P3: 'M3:3,B2:1,K3:3', P4: 'M1:1,B2:1,M3:2,R1:8,K3:4', P5: 'M2:1,B3:1,M3:3,R1:10,K3:5' }[code];
+    assert.equal(O({ items: code + ':1' }).result.subtotal, price); assert.equal(O({ items: parts }).result.subtotal, sep); });
+t('promo does not apply to a deal', () => { const r = O({ ...pc, items: 'P2:1' }); assert.equal(r.op, 'none'); assert.match(r.result.message, /deals/); });
+t('promo applies only to the other items', () => { const r = O({ ...pc, items: 'P2:1, D1:2' }); assert.equal(r.result.discount, 140); assert.equal(r.result.total, 1600 + 700 - 140 + 150); });
 at('2026-12-26T19:04'); t('cancel at 4 min', () => assert.equal(O({ action: 'cancel', order_id: o.order_id }, [o]).op, 'cancel_order'));
 at('2026-12-26T19:06'); t('no cancel at 6 min', () => assert.equal(O({ action: 'cancel', order_id: o.order_id }, [o]).op, 'none'));
 at('2026-12-26T22:15'); t('order at 22:15 allowed', () => assert(O({}).result.ok));

@@ -24,6 +24,16 @@
 .st-key-actions button:hover, .st-key-actions button:active { background: #0A5557; color: #fff; border-color: #0A5557; }
 .stApp button:focus-visible { outline: 3px solid #F6B01A; outline-offset: 2px; }
 
+/* Deals */
+.deals-title { font-family: 'Lalezar', 'Arial Black', sans-serif; font-weight: 400; font-size: 1.5rem; line-height: 1.2; color: #0A5557; margin: .6rem 0 0; padding: 0; }
+.st-key-deals { gap: .55rem !important; }
+.st-key-deals .stButton, .st-key-deals .stButton > div, .st-key-deals button { width: 100% !important; }
+.st-key-deals button { justify-content: flex-start; text-align: left; padding: .7rem .9rem; background: #0A5557; color: #fff; border: 0; border-left: 8px solid #F6B01A; border-radius: 6px; }
+.st-key-deals button > div, .st-key-deals button [data-testid="stMarkdownContainer"] { width: 100%; justify-content: flex-start; text-align: left; }
+.st-key-deals button p { font-size: .96rem; line-height: 1.5; text-align: left; white-space: normal; }
+.st-key-deals button strong { font-size: 1.1rem; color: #FFD36B; }
+.st-key-deals button:hover, .st-key-deals button:active { background: #083F41; color: #fff; border-left-color: #C2185B; }
+
 /* Coupon box: dashed like a cut-out voucher */
 .st-key-coupon details { background: #FFF3D1; border: 2px dashed #C2185B; border-radius: 6px; }
 .st-key-coupon summary p { font-weight: 700; font-size: 1rem; }

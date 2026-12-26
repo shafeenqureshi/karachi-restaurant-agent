@@ -27,7 +27,8 @@ flowchart LR
 The model only handles the conversation. Prices, totals, table choice, dates and permissions are checked by code in the tools:
 
 - **Orders:** the total comes from the menu in code. An order is saved only if the customer confirms in a later message, and one quote can be saved only once.
-- **Promo code:** `Karachirestaurant123` gives 20% off the food total, on one order per email. The code is checked in the order tool, not by the AI, and the agent does not reveal it.
+- **Promo code:** `Karachirestaurant123` gives 20% off the food total, on one order per email. It does not apply to deals. Customers can type it in the chat or use the coupon box. The code is checked in the order tool, not by the AI, and the agent does not reveal it.
+- **Deals:** fixed-price deals for 2, 3, 4 and 5 people (P2 to P5), cheaper than buying the items separately.
 - **Reservations:** picks the smallest free table for 90 minutes. If none is free, it returns up to three other times on that day.
 - **Complaints:** saved only if the Order ID exists.
 - **Privacy:** checking or cancelling needs the ID and the matching email. A wrong ID and a wrong email get the same answer.
@@ -40,7 +41,7 @@ The model only handles the conversation. Prices, totals, table choice, dates and
 | `knowledge_base.md` | Menu, hours, delivery, tables and policies |
 | `n8n/` | Five exported workflows, without credentials |
 | `rules/` | The code used inside the three tools |
-| `tests/test_rules.js` | 55 automatic checks of the rules |
+| `tests/test_rules.js` | 61 automatic checks of the rules |
 | `docs/test_cases.md` | Test table |
 | `data/` | Sample CSV files with made-up data |
 
@@ -90,7 +91,7 @@ node tests/test_rules.js
 - Delivery orders work only during order hours in Pakistan time: 12:00 to 22:15, and from 14:00 on Friday.
 - Two people booking the last table at the same moment could both succeed, because n8n data tables have no locking.
 - Chat memory is short-term. Restarting n8n clears it, but saved orders and bookings remain.
-- The menu is in both `knowledge_base.md` and the order rules. Change both if a price changes.
+- The menu is in both `knowledge_base.md` and the order rules. Change both if a price changes. Deals are also shown in `app.py`.
 
 ## Screenshots
 

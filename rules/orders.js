@@ -6,9 +6,12 @@ const MENU = {
   B1:['Chicken tikka (quarter)',500], B2:['Seekh kebab, beef (4)',900], B3:['Malai boti (8 pieces)',950], R1:['Tandoori roti',40], R2:['Garlic naan',180],
   D1:['Gulab jamun (4)',350], D2:['Kheer',300], D3:['Chocolate brownie',500],
   K1:['Mint margarita',350], K2:['Sweet or salted lassi',300], K3:['Soft drink (345 ml)',150], K4:['Mineral water (500 ml)',80],
+  P2:['Deal for 2 (1 chicken karahi, 4 roti, 2 soft drinks)',1600], P3:['Deal for 3 (3 chicken biryani, 1 seekh kebab, 3 soft drinks)',2600],
+  P4:['Deal for 4 (1 chicken karahi, 1 seekh kebab, 2 chicken biryani, 8 roti, 4 soft drinks)',3700],
+  P5:['Deal for 5 (1 mutton karahi, 1 malai boti, 3 chicken biryani, 10 roti, 5 soft drinks)',5400],
 };
 const AREAS = { CLIFTON:['Clifton',100,'30 to 40 minutes'], DHA:['DHA',150,'35 to 50 minutes'], SADDAR:['Saddar',200,'40 to 55 minutes'], PECHS:['PECHS',250,'45 to 60 minutes'] };
-const PROMO = { code: 'KARACHIRESTAURANT123', percent: 20 }; // 20% off the food, one order per email
+const PROMO = { code: 'KARACHIRESTAURANT123', percent: 20 }; // 20% off the food except deals, one order per email
 const input = $('Start').first().json;
 const orders = $('Get Orders').all().map(i => i.json).filter(r => r.order_id);
 const drafts = $('Get Drafts').all().map(i => i.json).filter(r => r.session_id);
@@ -63,7 +66,10 @@ if (input.action === 'quote') {
   const promo = text(input.promo_code).toUpperCase();
   if (promo && promo !== PROMO.code) return reply(false, 'That promo code is not valid. Ask the customer to check it, or offer to continue without it.');
   if (promo && promoUsed(email)) return reply(false, 'This email has already used the promo code. It works for one order only. Offer to continue without it.');
-  const discount = promo ? Math.round(subtotal * PROMO.percent / 100) : 0;
+  // Deals (codes starting with P) are already reduced, so the promo code does not apply to them.
+  const promoBase = lines.filter(l => !l.code.startsWith('P')).reduce((s, l) => s + l.line_total, 0);
+  if (promo && !promoBase) return reply(false, 'The promo code does not work on deals, because they are already reduced. Offer to continue without it. The code stays unused.');
+  const discount = promo ? Math.round(promoBase * PROMO.percent / 100) : 0;
   const total = subtotal - discount + area[1];
   const payload = { name, email, address: `${address}, ${area[0]}`, items: lines.map(l => `${l.quantity} x ${l.item} [${l.code}]`).join('; '),
     quantity: lines.reduce((s, l) => s + l.quantity, 0), subtotal, promo_code: promo, discount, delivery_fee: area[1], total, eta: area[2] };
