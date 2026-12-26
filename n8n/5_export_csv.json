@@ -1,0 +1,265 @@
+{
+  "name": "Karachi Restaurant - Export CSV Files",
+  "nodes": [
+    {
+      "id": "ce7978e8-2f2d-45ed-8856-3d35e2f98db9",
+      "name": "Run Export",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "0cdd7df9-f1d7-44f9-9069-4d74c6a22f3d",
+      "name": "Orders",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "R47dKot6NqGlyxQL",
+          "cachedResultName": "orders"
+        },
+        "returnAll": true
+      }
+    },
+    {
+      "id": "fd21678b-853d-48dc-94b4-438bd45891ab",
+      "name": "Order Columns",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const safe = v => typeof v === 'string' && /^[=+\\-@]/.test(v) ? \"'\" + v : v;\nreturn $input.all().map(({ json: r }) => ({ json: { order_id: r.order_id, name: safe(r.name), email: safe(r.email), address: safe(r.address), items: r.items, quantity: r.quantity, total: r.total, status: r.status, created_at: r.created_at } }));"
+      }
+    },
+    {
+      "id": "6acd7b53-5176-4240-b5f5-2a79363ef597",
+      "name": "orders.csv",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "fileName": "orders.csv"
+        }
+      }
+    },
+    {
+      "id": "48cf6f06-8283-4ddb-9125-4d954e2cb2f2",
+      "name": "Reservations",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        192
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "7tIQM5F5HmUI5usc",
+          "cachedResultName": "reservations"
+        },
+        "returnAll": true
+      }
+    },
+    {
+      "id": "7c855a9a-fd25-4cf8-b587-02f4ba2edf9e",
+      "name": "Reservation Columns",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const safe = v => typeof v === 'string' && /^[=+\\-@]/.test(v) ? \"'\" + v : v;\nreturn $input.all().map(({ json: r }) => ({ json: { reservation_id: r.reservation_id, name: safe(r.name), email: safe(r.email), date: r.date, start_time: r.start_time, party_size: r.party_size, table_no: r.table_no, status: r.status } }));"
+      }
+    },
+    {
+      "id": "095b0ecd-9070-4276-af96-529f709210bf",
+      "name": "reservations.csv",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "fileName": "reservations.csv"
+        }
+      }
+    },
+    {
+      "id": "1b131bb9-17f7-4c49-a9d1-aadd8d016bd9",
+      "name": "Complaints",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        384
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "QJcdPv3tqmOTtoQu",
+          "cachedResultName": "complaints"
+        },
+        "returnAll": true
+      }
+    },
+    {
+      "id": "78db650e-764b-4858-8c90-7886ae3cc2a4",
+      "name": "Complaint Columns",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        384
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const safe = v => typeof v === 'string' && /^[=+\\-@]/.test(v) ? \"'\" + v : v;\nreturn $input.all().map(({ json: r }) => ({ json: { complaint_id: r.complaint_id, order_id: r.order_id, description: safe(r.description), status: r.status, created_at: r.created_at } }));"
+      }
+    },
+    {
+      "id": "6c31fe16-86a7-4f40-bc31-d3b499d67c7d",
+      "name": "complaints.csv",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        384
+      ],
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "fileName": "complaints.csv"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Run Export": {
+      "main": [
+        [
+          {
+            "node": "Orders",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reservations",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Complaints",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Orders": {
+      "main": [
+        [
+          {
+            "node": "Order Columns",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Order Columns": {
+      "main": [
+        [
+          {
+            "node": "orders.csv",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reservations": {
+      "main": [
+        [
+          {
+            "node": "Reservation Columns",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reservation Columns": {
+      "main": [
+        [
+          {
+            "node": "reservations.csv",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Complaints": {
+      "main": [
+        [
+          {
+            "node": "Complaint Columns",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Complaint Columns": {
+      "main": [
+        [
+          {
+            "node": "complaints.csv",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Karachi",
+    "executionOrder": "v1"
+  }
+}

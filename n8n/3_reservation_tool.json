@@ -1,0 +1,408 @@
+{
+  "name": "Karachi Restaurant - Reservation Tool",
+  "nodes": [
+    {
+      "id": "bc950e62-30f6-4146-a21d-c523f1db8759",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "action",
+              "type": "string"
+            },
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "email",
+              "type": "string"
+            },
+            {
+              "name": "date",
+              "type": "string"
+            },
+            {
+              "name": "start_time",
+              "type": "string"
+            },
+            {
+              "name": "party_size",
+              "type": "number"
+            },
+            {
+              "name": "reservation_id",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "df0a213b-598e-4967-8eee-e3b02c1facd0",
+      "name": "Get Reservations",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        192
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "7tIQM5F5HmUI5usc",
+          "cachedResultName": "reservations"
+        },
+        "returnAll": true
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "b54fbbc0-ab91-405d-b371-57de205d974f",
+      "name": "Reservation Rules",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Reservation rules. Tables, hours and limits come from knowledge_base.md.\nconst TABLES = [[1,2],[2,2],[3,2],[4,4],[5,4],[6,4],[7,4],[8,6],[9,6],[10,10]]; // [table number, seats], smallest first\nconst LOCATION = n => n <= 7 ? 'Indoor' : n <= 9 ? 'Family hall' : 'Private room';\nconst input = $('Start').first().json;\nconst rows = $('Get Reservations').all().map(i => i.json).filter(r => r.reservation_id);\nconst now = DateTime.now().setZone('Asia/Karachi');\nconst text = v => String(v ?? '').trim();\nconst reply = (ok, message, extra = {}, op = 'none', row = {}) => [{ json: { op, row, result: { ok, message, ...extra } } }];\nconst validEmail = e => /^[^\\s@,;<>]+@[^\\s@,;<>]+\\.[^\\s@,;<>]{2,}$/.test(e) && e.length <= 254;\nconst toMin = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));\nconst toTime = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;\nconst LAST = 21 * 60 + 30, HOLD = 90;\n\nif (input.action === 'book') {\n  const name = text(input.name), email = text(input.email).toLowerCase(), date = text(input.date), time = text(input.start_time);\n  const party = Number(input.party_size);\n  if (name.length < 2 || name.length > 80) return reply(false, 'Ask for the customer name.');\n  if (!validEmail(email)) return reply(false, 'That email address is not valid. Ask for a correct one.');\n  if (!Number.isInteger(party) || party < 1) return reply(false, 'The party size must be a whole number of 1 or more.');\n  if (party > 10) return reply(false, 'Parties above 10 must contact the manager. Tables are not joined.');\n  const day = DateTime.fromFormat(date, 'yyyy-MM-dd', { zone: 'Asia/Karachi' });\n  if (!day.isValid) return reply(false, 'That date is not valid. Use YYYY-MM-DD.');\n  if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)) return reply(false, 'That time is not valid. Use 24-hour HH:MM.');\n  const today = now.startOf('day');\n  if (day < today) return reply(false, 'That date is in the past.');\n  if (day > today.plus({ days: 30 })) return reply(false, 'Bookings open only 30 days ahead.');\n  const open = day.weekday === 5 ? 14 * 60 : 12 * 60;\n  const start = toMin(time);\n  if (start < open || start > LAST) return reply(false, `On ${day.toFormat('cccc')} bookings can start from ${toTime(open)} to 21:30.`);\n  const isPast = m => day.plus({ minutes: m }) <= now;\n  if (isPast(start)) return reply(false, 'That time has already passed today.');\n  const booked = rows.filter(r => r.date === date && r.status === 'confirmed');\n  const overlaps = (r, m) => Math.abs(toMin(r.start_time) - m) < HOLD;\n  const same = booked.find(r => r.email === email && overlaps(r, start));\n  if (same) return reply(false, 'This email already has a booking at an overlapping time.');\n  const freeTable = m => TABLES.find(([n, seats]) => seats >= party && !booked.some(r => Number(r.table_no) === n && overlaps(r, m)));\n  const table = freeTable(start);\n  if (!table) {\n    const slots = [];\n    for (let m = open; m <= LAST; m += 30) if (!isPast(m) && freeTable(m)) slots.push(m);\n    slots.sort((a, b) => Math.abs(a - start) - Math.abs(b - start) || a - b);\n    const other = slots.slice(0, 3).sort((a, b) => a - b).map(toTime);\n    return reply(false, other.length ? 'No suitable table is free at that time. Offer the other times.' : 'No suitable table is free that day. Suggest another date.', { other_times: other });\n  }\n  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';\n  let id;\n  do { id = `RES-${now.toFormat('yyyyLLdd')}-` + Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join(''); }\n  while (rows.some(r => r.reservation_id === id));\n  return reply(true, 'Table booked.', { saved_id: id, reservation_id: id, day: day.toFormat('cccc'), date, start_time: time, end_time: toTime(start + HOLD), party_size: party, table_no: table[0], location: LOCATION(table[0]), note: 'Held for 15 minutes after the start time. Cancel at least 2 hours ahead.' },\n    'save_reservation', { reservation_id: id, name, email, date, start_time: time, party_size: party, table_no: table[0], status: 'confirmed' });\n}\n\nif (input.action === 'cancel') {\n  const id = text(input.reservation_id).toUpperCase(), email = text(input.email).toLowerCase();\n  const r = rows.find(x => x.reservation_id === id && x.email === email);\n  if (!r) return reply(false, 'No reservation matches that Reservation ID and email together.');\n  if (r.status === 'cancelled') return reply(false, 'That reservation is already cancelled.');\n  const start = DateTime.fromFormat(`${r.date} ${r.start_time}`, 'yyyy-MM-dd HH:mm', { zone: 'Asia/Karachi' });\n  if (start.diff(now, 'minutes').minutes < 120) return reply(false, 'Reservations must be cancelled at least 2 hours ahead. Suggest contacting the manager.');\n  return reply(true, 'Reservation cancelled.', { reservation_id: id, status: 'cancelled' }, 'cancel_reservation', { reservation_id: id });\n}\nreturn reply(false, 'Unknown action.');\n"
+      }
+    },
+    {
+      "id": "ee64c977-a711-4111-a633-f23b6cbb0d23",
+      "name": "What To Save",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        672,
+        176
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "book",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.op }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "save_reservation"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "cancel",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.op }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "cancel_reservation"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "caf18c68-42dc-4e3e-861a-bc42acc3a8ed",
+      "name": "Save Reservation",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "7tIQM5F5HmUI5usc",
+          "cachedResultName": "reservations"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "reservation_id": "={{ $json.row.reservation_id }}",
+            "name": "={{ $json.row.name }}",
+            "email": "={{ $json.row.email }}",
+            "date": "={{ $json.row.date }}",
+            "start_time": "={{ $json.row.start_time }}",
+            "party_size": "={{ $json.row.party_size }}",
+            "table_no": "={{ $json.row.table_no }}",
+            "status": "={{ $json.row.status }}"
+          },
+          "schema": [
+            {
+              "id": "reservation_id",
+              "displayName": "reservation_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "start_time",
+              "displayName": "start_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "party_size",
+              "displayName": "party_size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "table_no",
+              "displayName": "table_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "497e6012-68dc-4784-9ede-5084b6fae5ba",
+      "name": "Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: $('Reservation Rules').first().json.result }];"
+      }
+    },
+    {
+      "id": "faa0841e-b1f8-4acd-b314-a3fbf846b972",
+      "name": "Cancel Reservation",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        192
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "7tIQM5F5HmUI5usc",
+          "cachedResultName": "reservations"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "reservation_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.row.reservation_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "cancelled"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Get Reservations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Reservations": {
+      "main": [
+        [
+          {
+            "node": "Reservation Rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reservation Rules": {
+      "main": [
+        [
+          {
+            "node": "What To Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What To Save": {
+      "main": [
+        [
+          {
+            "node": "Save Reservation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cancel Reservation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Reservation": {
+      "main": [
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cancel Reservation": {
+      "main": [
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Karachi",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionOrder": "v1"
+  }
+}

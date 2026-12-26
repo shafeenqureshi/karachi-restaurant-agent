@@ -1,0 +1,259 @@
+{
+  "name": "Karachi Restaurant - Complaint Tool",
+  "nodes": [
+    {
+      "id": "271b3500-93de-4d20-8d0e-6259fcf01942",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        80
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "order_id",
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "9b09f926-0b12-4a33-ad90-49b437e20130",
+      "name": "Get Orders",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        80
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "R47dKot6NqGlyxQL",
+          "cachedResultName": "orders"
+        },
+        "returnAll": true
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "270d1b53-9477-4717-b8f7-b731f3d73a99",
+      "name": "Complaint Rules",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        80
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Complaint rules: the Order ID must exist before anything is saved.\nconst input = $('Start').first().json;\nconst orders = $('Get Orders').all().map(i => i.json).filter(r => r.order_id);\nconst now = DateTime.now().setZone('Asia/Karachi');\nconst text = v => String(v ?? '').trim();\nconst reply = (ok, message, extra = {}, op = 'none', row = {}) => [{ json: { op, row, result: { ok, message, ...extra } } }];\nconst id = text(input.order_id).toUpperCase(), description = text(input.description);\nconst order = orders.find(o => o.order_id === id);\nif (!order) return reply(false, 'That Order ID does not exist. Ask the customer to check it. No complaint was recorded.');\nif (description.length < 5) return reply(false, 'Ask the customer what went wrong.');\nif (description.length > 1000) return reply(false, 'Ask for a shorter description (up to 1000 characters).');\nconst chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';\nconst complaint_id = `CMP-${now.toFormat('yyyyLLdd')}-` + Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');\nconst late = now.diff(DateTime.fromISO(order.created_at), 'hours').hours > 24;\nreturn reply(true, 'Complaint recorded. A manager reviews it within 2 working days. Do not promise a refund, discount or free item.',\n  { saved_id: complaint_id, complaint_id, order_id: id, ...(late ? { note: 'Complaints should be made within 24 hours of the order; the manager will see that this one is late.' } : {}) },\n  'save_complaint', { complaint_id, order_id: id, description, status: 'open', created_at: now.toISO() });\n"
+      }
+    },
+    {
+      "id": "1a8efe37-ae32-4b0a-88ee-d05c44b293ac",
+      "name": "Is Valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.op }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "save_complaint"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "944d5104-15e4-4243-9864-a4eb57f9632c",
+      "name": "Save Complaint",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "QJcdPv3tqmOTtoQu",
+          "cachedResultName": "complaints"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "complaint_id": "={{ $json.row.complaint_id }}",
+            "order_id": "={{ $json.row.order_id }}",
+            "description": "={{ $json.row.description }}",
+            "status": "={{ $json.row.status }}",
+            "created_at": "={{ $json.row.created_at }}"
+          },
+          "schema": [
+            {
+              "id": "complaint_id",
+              "displayName": "complaint_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8d88fd2f-6fc4-45e3-879a-cefeb459d54a",
+      "name": "Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        80
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: $('Complaint Rules').first().json.result }];"
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Get Orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Orders": {
+      "main": [
+        [
+          {
+            "node": "Complaint Rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Complaint Rules": {
+      "main": [
+        [
+          {
+            "node": "Is Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Valid": {
+      "main": [
+        [
+          {
+            "node": "Save Complaint",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Complaint": {
+      "main": [
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Karachi",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionOrder": "v1"
+  }
+}

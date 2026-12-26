@@ -1,0 +1,3 @@
+reservation_id,name,email,date,start_time,party_size,table_no,status
+RES-20261226-NY3YF7,Test Bilal,bilal@example.com,2026-12-28,19:00,10,10,cancelled
+RES-20261226-7QGV2S,Bilal,bilal@example.com,2026-12-29,19:00,10,10,confirmed
